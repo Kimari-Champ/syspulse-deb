@@ -79,14 +79,35 @@ jobs:
           $ErrorActionPreference = "Stop"
           $debPath = "${{ steps.pack.outputs.deb_path }}"
           $debName = Split-Path -Leaf $debPath
-          $baseUrl = "${{ secrets.NEXUS_HOST }}/repository/syspulse"
+          $nexusHost = "${{ secrets.NEXUS_HOST }}".TrimEnd("/")
+          $targetUrl = "$nexusHost/repository/syspulse/$debName"
           $pair = "${{ secrets.NEXUS_USER }}:${{ secrets.NEXUS_PASSWORD }}"
           $b64 = [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes($pair))
           $headers = @{
-            Authorization = "Basic $b64"
+            Authorization  = "Basic $b64"
             "Content-Type" = "application/vnd.debian.binary-package"
           }
-          Invoke-RestMethod -Uri "$baseUrl/$debName" -Method Put -InFile $debPath -Headers $headers
+
+          Write-Host "Uploading $debPath to $targetUrl"
+          try {
+            Invoke-RestMethod -Uri $targetUrl -Method Put -InFile $debPath -Headers $headers | Out-Null
+            Write-Host "Upload succeeded"
+          }
+          catch {
+            $resp = $_.Exception.Response
+            if ($resp) {
+              $code = [int]$resp.StatusCode
+              $desc = $resp.StatusDescription
+              $reader = New-Object System.IO.StreamReader($resp.GetResponseStream())
+              $body = $reader.ReadToEnd()
+              Write-Host "HTTP $code $desc"
+              Write-Host $body
+            }
+            else {
+              Write-Host $_.Exception.Message
+            }
+            exit 1
+          }
 
       - name: Verify install via apt in Ubuntu container
         shell: powershell
