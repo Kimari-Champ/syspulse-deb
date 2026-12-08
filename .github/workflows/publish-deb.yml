@@ -81,7 +81,7 @@ jobs:
           $comp = "${{ env.APT_COMPONENT }}"
           $nexusUser = "${{ secrets.NEXUS_USER }}"
           $nexusPass = "${{ secrets.NEXUS_PASSWORD }}"
-          $script = "set -euo pipefail; apt-get update -y; apt-get install -y --no-install-recommends ca-certificates curl; echo 'deb [trusted=yes] http://${nexusUser}:${nexusPass}@host.docker.internal:8081/repository/syspulse $dist $comp' > /etc/apt/sources.list.d/syspulse.list; apt-get update; apt-get install -y syspulse; dpkg -s syspulse | grep -E '^(Package|Version|Architecture)'; syspulse --version || true; syspulse"
+          $script = "set -euo pipefail; echo 'deb [trusted=yes] http://${nexusUser}:${nexusPass}@host.docker.internal:8081/repository/syspulse $dist $comp' > /etc/apt/sources.list.d/syspulse.list; sed -i '/backports/d' /etc/apt/sources.list; apt-get update -o Acquire::Retries=3; apt-get install -y --allow-unauthenticated syspulse; dpkg -s syspulse | grep -E '^(Package|Version|Architecture)'; syspulse --version || true; syspulse"
           docker run --rm --add-host=host.docker.internal:host-gateway ubuntu:22.04 bash -c $script
 
       - name: Save .deb as artifact
