@@ -23,6 +23,7 @@ jobs:
           go-version: ${{ env.GO_VERSION }}
 
       - name: Build static Linux binary
+        shell: bash
         run: |
           set -euo pipefail
           mkdir -p dist
@@ -31,6 +32,7 @@ jobs:
 
       - name: Package as .deb
         id: pack
+        shell: bash
         run: |
           set -euo pipefail
           PKG=syspulse
@@ -51,6 +53,7 @@ jobs:
           echo "deb_path=${DEB_FILE}" >> "$GITHUB_OUTPUT"
 
       - name: Upload .deb to Nexus (APT deploy)
+        shell: bash
         run: |
           set -euo pipefail
           DEB_PATH="${{ steps.pack.outputs.deb_path }}"
@@ -64,6 +67,7 @@ jobs:
             "${BASE_URL}/${DEB}"
 
       - name: Verify install via apt in Ubuntu container
+        shell: bash
         run: |
           set -euo pipefail
           docker run --rm --add-host=host.docker.internal:host-gateway ubuntu:22.04 bash -c "
